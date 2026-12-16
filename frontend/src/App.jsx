@@ -36,7 +36,7 @@ export default function App() {
   useEffect(() => {
     api
       .health()
-      .then(() => setBackendStatus('online'))
+      .then((res) => setBackendStatus(res?.mode === 'demo' ? 'demo' : 'online'))
       .catch(() => setBackendStatus('offline'));
 
     api
@@ -108,8 +108,21 @@ export default function App() {
 
             <div style={{ marginBottom: 14 }}>
               <span className="pill">
-                <Radio size={13} color={backendStatus === 'online' ? '#10b981' : '#ef4444'} />
-                C Backend API: {backendStatus === 'online' ? 'Connected (Port 8080)' : backendStatus}
+                <Radio
+                  size={13}
+                  color={
+                    backendStatus === 'online'
+                      ? '#10b981'
+                      : backendStatus === 'demo'
+                      ? '#38bdf8'
+                      : '#ef4444'
+                  }
+                />
+                {backendStatus === 'online'
+                  ? 'C Backend API: Connected (Port 8080)'
+                  : backendStatus === 'demo'
+                  ? 'Standalone Browser Demo (Local Storage)'
+                  : `C Backend API: ${backendStatus}`}
               </span>
             </div>
 

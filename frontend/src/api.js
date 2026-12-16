@@ -1,6 +1,18 @@
-const API_BASE = '/api';
+import { handleMockRequest } from './mockBackend';
+
+const API_BASE = import.meta.env.VITE_API_BASE || '/api';
+
+let useDemoFallback = false;
+
+export function isDemoMode() {
+  return useDemoFallback;
+}
 
 async function request(path, options = {}, token = '') {
+  if (useDemoFallback) {
+    return handleMockRequest(path, options, token);
+  }
+
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
@@ -9,12 +21,25 @@ async function request(path, options = {}, token = '') {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    useDemoFallback = true;
+    return handleMockRequest(path, options, token);
+  }
 
   const contentType = res.headers.get('content-type') || '';
+
+  /* Vercel/static hosting returns HTML 404 (or 502/503/504) when no C backend is attached */
+  if ((res.status === 404 && !contentType.includes('application/json')) || res.status >= 502) {
+    useDemoFallback = true;
+    return handleMockRequest(path, options, token);
+  }
+
   if (contentType.includes('text/csv')) {
     const text = await res.text();
     if (!res.ok) throw new Error(text || `HTTP ${res.status}`);
